@@ -18,7 +18,9 @@ function process_error_data($data, $interval, $starting_power) {
             if ($error == 1024) {
                 $data["heatpump_error"][$z] = 1;
                 $total_error_time += $interval;
-                $total_error_elec_kwh += $data["heatpump_elec"][$z] * $power_to_kwh;
+                if (isset($data["heatpump_elec"][$z])) {
+                    $total_error_elec_kwh += $data["heatpump_elec"][$z] * $power_to_kwh;
+                }
 
             } else {
                 $data["heatpump_error"][$z] = 0;
@@ -44,7 +46,10 @@ function process_error_data($data, $interval, $starting_power) {
 
             foreach ($data["heatpump_elec"] as $z => $elec) {
                 // Most samples fail on elec, so heat and temperatures are only read past it
-                if ($elec > $starting_power && $H[$z] == 0 && $F[$z] - $R[$z] > 1.5 && $F[$z] > 30) {
+                $h = $H[$z] ?? null;
+                $f = $F[$z] ?? null;
+                $r = $R[$z] ?? null;
+                if ($elec > $starting_power && $h == 0 && $f - $r > 1.5 && $f > 30) {
                     $error_state = 1;
                     
                     $error_time += $interval;
@@ -578,7 +583,7 @@ function calculate_window_cops($data, $interval, $starting_power) {
     $dl = array(0, 0, 0, 0, 0);
 
     foreach ($data["heatpump_elec"] as $z => $elec) {
-        $heat = $H[$z];
+        $heat = isset($H[$z]) ? $H[$z] : null;
 
         if ($elec !== null && $heat !== null && $elec>=0) {
 
@@ -696,15 +701,15 @@ function carnot_simulator($data, $starting_power) {
 
     // Heat output only needs to be present: the simulated heat comes from elec
     foreach ($data["heatpump_elec"] as $z => $elec) {
-        $flowT = $F[$z];
-        $returnT = $R[$z];
+        $flowT = isset($F[$z]) ? $F[$z] : null;
+        $returnT = isset($R[$z]) ? $R[$z] : null;
 
         if (isset($O[$z])) {
             $ambientT = $O[$z];
         }
 
         // if any of the values are null, skip this iteration
-        if ($elec === null || $H[$z] === null || $flowT === null || $returnT === null || $ambientT === null) {
+        if ($elec === null || !isset($H[$z]) || $flowT === null || $returnT === null || $ambientT === null) {
             continue;
         }
 
@@ -968,9 +973,9 @@ function process_weighted_average($data, $interval) {
     $C = $cooling_enable ? $data["heatpump_cooling"] : null;
 
     foreach ($data["heatpump_elec"] as $z => $elec) {
-        $heat = $H[$z];
-        $flowT = $F[$z];
-        $returnT = $R[$z];
+        $heat = isset($H[$z]) ? $H[$z] : null;
+        $flowT = isset($F[$z]) ? $F[$z] : null;
+        $returnT = isset($R[$z]) ? $R[$z] : null;
         $outsideT = isset($O[$z]) ? $O[$z] : null;
 
         // if any of the values are null, skip this iteration
