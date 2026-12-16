@@ -1,6 +1,6 @@
 {
     "name"         : "App",
-    "version"      : "3.8.6",
+    "version"      : "3.8.7",
     "location"     : "/var/www/emoncms/Modules",
     "branches_available": ["stable","master"]
 }
