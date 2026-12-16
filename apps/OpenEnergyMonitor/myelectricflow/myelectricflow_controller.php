@@ -47,6 +47,9 @@ function myelectricflow_app_controller($route,$app,$appconfig,$apikey)
         $route->format = "json";
         $userid = $session['userid'];
 
+        // The result is saved to feeds of the session user
+        if ($app->userid != $userid) return array("success"=>false, "message"=>"Permission denied");
+
         require_once "Modules/feed/feed_model.php";
         $feed = new Feed($mysqli,$redis,$settings['feed']);
 

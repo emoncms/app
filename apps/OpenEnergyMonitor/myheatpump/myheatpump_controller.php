@@ -74,27 +74,7 @@ function myheatpump_app_controller($route,$app,$appconfig,$apikey)
                 $result["starting_power"] = (int) $app->config->starting_power;
             }
         
-            $feeds = array(
-                "heatpump_elec",
-                "heatpump_elec_kwh",
-                "heatpump_heat", 
-                "heatpump_heat_kwh", 
-                "heatpump_flowT",
-                "heatpump_returnT",
-                "heatpump_flowrate",
-                "heatpump_roomT",
-                "heatpump_outsideT",
-                "heatpump_dhw",
-                "heatpump_ch",
-                "heatpump_cooling",
-                "heatpump_error",
-                "immersion_elec",
-                "heatpump_targetT",
-                "heatpump_dhwT",
-                "heatpump_dhwTargetT",
-                "heatpump_dhwT_unit",
-                "boiler_heat"
-            );
+            $feeds = $appconfig->server_feeds["myheatpump"];
 
             require_once "Modules/feed/feed_model.php";
             $feed = new Feed($mysqli,$redis,$settings['feed']);

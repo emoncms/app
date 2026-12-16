@@ -19,6 +19,39 @@ class AppConfig
     private $available;
     public $app_table_exists = true;
 
+    // Config options, by app, that hold a feed id which is read on the server.
+    // The feed model does not check who a feed belongs to, get_app_by_id does.
+    // An app that reads feeds on the server must list them here.
+    public $server_feeds = array(
+        "myheatpump" => array(
+            "heatpump_elec",
+            "heatpump_elec_kwh",
+            "heatpump_heat",
+            "heatpump_heat_kwh",
+            "heatpump_flowT",
+            "heatpump_returnT",
+            "heatpump_flowrate",
+            "heatpump_roomT",
+            "heatpump_outsideT",
+            "heatpump_dhw",
+            "heatpump_ch",
+            "heatpump_cooling",
+            "heatpump_error",
+            "immersion_elec",
+            "heatpump_targetT",
+            "heatpump_dhwT",
+            "heatpump_dhwTargetT",
+            "heatpump_dhwT_unit",
+            "boiler_heat"
+        ),
+        "myelectricflow" => array(
+            "solar",
+            "use",
+            "grid",
+            "battery"
+        )
+    );
+
     public function __construct($mysqli, $settings)
     {
         $this->mysqli = $mysqli;
@@ -164,6 +197,21 @@ class AppConfig
         $result = $this->mysqli->query("SELECT `id`, `userid`, `app`, `name`, `public`, `config` FROM app WHERE `id`='$id'");
         if ($result && $row = $result->fetch_object()) {
             $row->config = json_decode($row->config);
+
+            // Leave out feeds that are not public or owned by the app owner
+            $feeds = array();
+            foreach ($this->server_feeds[$row->app] ?? array() as $key) {
+                $feedid = (int) ($row->config->$key ?? 0);
+                if ($feedid > 0) $feeds[$key] = $feedid;
+            }
+            if ($feeds) {
+                $ids = implode(",", $feeds);
+                $result = $this->mysqli->query("SELECT `id` FROM feeds WHERE `id` IN ($ids) AND (`userid`='$row->userid' OR `public`=1)");
+                $readable = array_column($result->fetch_all(), 0);
+                foreach ($feeds as $key=>$feedid) {
+                    if (!in_array($feedid, $readable)) unset($row->config->$key);
+                }
+            }
             return $row;
         } else {
             return false;
